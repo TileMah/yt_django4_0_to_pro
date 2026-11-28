@@ -4,6 +4,24 @@ import os
 import platform
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+
+
+def load_env_file(path):
+    """Read KEY=VALUE lines from a .env file into os.environ (real env vars win)."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as env_file:
+        for line in env_file:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+# secrets live in MAHP/.env (not in git), see .env.example
+load_env_file(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env"))
 
 if platform.python_implementation() == "PyPy":
     from psycopg2cffi import compat
@@ -30,17 +48,16 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLF_SORTITION_DIR = "shared_golf"
 
 # SECURITY WARNING: keep the secret key used in production secret!
-#!SECRET_KEY = os.environ.get("SECRET_KEY", None)
-SECRET_KEY = "mah"
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("SECRET_KEY is not set: put it in MAHP/.env (see .env.example)")
 # SECURITY WARNING: don't run with debug turned on in production!
-#!DEBUG = os.environ.get("DEBUG", "").lower() == "true"
-DEBUG = "true"
+DEBUG = os.environ.get("DEBUG", "").lower() == "true"
 
 AUTO_BOT_TOKEN = os.environ.get("AUTO_BOT_TOKEN", None)
 EXTERNAL_QUERY_SECRET = os.environ.get("EXTERNAL_QUERY_SECRET", None)
 
-ALLOWED_HOSTS = ['*']   #['127.0.0.1']
-#!ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",")
+ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if host.strip()]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SITE_ID = 1
@@ -123,13 +140,13 @@ WSGI_APPLICATION = "mahjong_portal.wsgi.application"
 #!db_config_dict["OPTIONS"] = {"pool": False}
 #!DATABASES = {"default": db_config_dict}
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'mah',
-        'USER': 'mah',
-        'PASSWORD': 'mah',
-        'HOST': 'localhost',
-        'PORT': '5432',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("DB_NAME", "mah"),
+        "USER": os.environ.get("DB_USER", "mah"),
+        "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+        "HOST": os.environ.get("DB_HOST", "localhost"),
+        "PORT": os.environ.get("DB_PORT", "5432"),
     }
 }
 
