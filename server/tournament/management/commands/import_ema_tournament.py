@@ -230,9 +230,10 @@ def split_full_name(full_name):
 
 def is_substitute(first_name, last_name):
     """EMA marks substitute seats as e.g. "PLAYER SUBSTITUT", "PLAYER 2 SUBSTITUT",
-    "SUBSTITUTED PLAYER", or leaves both names as "-"."""
+    "SUBSTITUTED PLAYER", or leaves both names as "-"; old tournaments use
+    "VOIDED" / "VOIDED2" / "VOIDED3" for annulled seats."""
     full = "{} {}".format(first_name, last_name).upper()
-    if "SUBSTITU" in full:
+    if "SUBSTITU" in full or full.startswith("VOIDED"):
         return True
     return first_name.strip() in ("", "-") and last_name.strip() in ("", "-")
 
