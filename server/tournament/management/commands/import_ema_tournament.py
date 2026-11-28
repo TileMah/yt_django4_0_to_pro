@@ -37,7 +37,8 @@ from tournament.models import Tournament, TournamentResult
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MahjongPortalImporter/1.0)"}
 EMA_NUMBER_RE = re.compile(r"/Players/([A-Za-z0-9]+)\.html")
 COUNTRY_CODE_RE = re.compile(r"/Country/([A-Z]{3})_Information\.html")
-COUNTRY_ALIASES = {"GB": "UK", "UK": "GB"}
+# EMA flag file -> code2 in this database: "GB" flag for UK, "TP" (Chinese Taipei) for Taiwan "TW"
+COUNTRY_ALIASES = {"GB": "UK", "UK": "GB", "TP": "TW"}
 DATE_TOKEN_RE =re.compile(r"\d+|[^\W\d_]+")
 # English, French and German spellings seen on mahjong-europe.org ("Aug.", "mars", "Okt")
 MONTH_PREFIXES = [
