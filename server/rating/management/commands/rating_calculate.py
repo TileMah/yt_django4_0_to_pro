@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 import datetime
 
 from django.core.management.base import BaseCommand
@@ -177,12 +178,12 @@ class Command(BaseCommand):
             # there is no need to rebuild it each day
             limited_tournaments = tournaments.filter(end_date__lte=start_date)
             for tournament in limited_tournaments:
-                # we don't want to add foreign ema tournaments without russian players
+                # we don't want to add foreign ema tournaments without our own players
                 # to the dates calculations
                 if tournament.tournament_type == Tournament.FOREIGN_EMA and rating.type != Rating.EMA:
                     has_russian_players = (
                         TournamentResult.objects.filter(tournament=tournament)
-                        .filter(player__country__code="RU")
+                        .filter(player__country__code=django_settings.PORTAL_COUNTRY_CODE)
                         .exists()
                     )
                     if not has_russian_players:

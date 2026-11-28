@@ -159,6 +159,10 @@ LOCALE_PATHS = [os.path.join(BASE_DIR, "locale")]
 #! "UTC"
 TIME_ZONE =  'Europe/Lisbon'
 
+# the portal's own country (settings.Country.code, 3 letters): its players form the
+# national rating, the EMA players list and the championship results
+PORTAL_COUNTRY_CODE = "POR"
+
 USE_I18N = True
 
 USE_TZ = True

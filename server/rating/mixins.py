@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 from django.utils import timezone
 
 from player.models import Player
@@ -14,7 +15,7 @@ class RatingTestMixin(object):
     player = None
 
     def set_up_initial_objects(self):
-        self.country = Country.objects.create(code="RU", name="Russia")
+        self.country = Country.objects.create(code=django_settings.PORTAL_COUNTRY_CODE, name="Portugal")
         self.player = self.create_player()
 
     def create_tournament(self, players=1, sessions=1, start_date=None, end_date=None, tournament_type=Tournament.EMA):

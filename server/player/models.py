@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext as _
@@ -87,7 +88,10 @@ class Player(BaseModel):
     @staticmethod
     def ema_queryset():
         return (
-            Player.objects.exclude(Q(ema_id__isnull=True) | Q(ema_id="")).filter(country__code="RU").order_by("-ema_id")
+            # "0" is the project's "no EMA number" marker
+            Player.objects.exclude(Q(ema_id__isnull=True) | Q(ema_id="") | Q(ema_id="0"))
+            .filter(country__code=django_settings.PORTAL_COUNTRY_CODE)
+            .order_by("-ema_id")
         )
 
 

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 import csv
 
 from django.core.management.base import BaseCommand
@@ -12,7 +13,7 @@ class Command(BaseCommand):
         with open("export_players.csv", "w") as f:
             writer = csv.writer(f)
 
-            players = Player.objects.filter(country__code="RU")
+            players = Player.objects.filter(country__code=django_settings.PORTAL_COUNTRY_CODE)
 
             rows = [["id", "last_name_ru", "first_name_ru", "last_name_en", "first_name_en", "ema_id"]]
 

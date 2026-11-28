@@ -176,7 +176,7 @@ def players_api(request):
     translation.activate("ru")
 
     players = (
-        Player.objects.filter(country__code="RU").prefetch_related("city").prefetch_related("tenhou").order_by("id")
+        Player.objects.filter(country__code=settings.PORTAL_COUNTRY_CODE).prefetch_related("city").prefetch_related("tenhou").order_by("id")
     )
 
     data = []
@@ -430,9 +430,9 @@ def export_tournament_results(request, tournament_id):
                 "1",
                 result.scores,
                 player.ema_id and "YES" or "",
-                player.country and player.country.name_en == "Russia" and "RUS" or "",
+                player.country and player.country.code or "",
                 tournament.end_date.strftime("%d.%m.%Y"),
-                "RUS",
+                tournament.country and tournament.country.code or "",
                 tournament.city.name_en,
                 "",
                 "",

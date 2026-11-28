@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 import itertools
 import math
 from datetime import timedelta
@@ -37,7 +38,7 @@ class RatingRRCalculation:
         :return:
         """
         return list(
-            Player.objects.filter(country__code="RU")
+            Player.objects.filter(country__code=django_settings.PORTAL_COUNTRY_CODE)
             .exclude(is_replacement=True)
             .exclude(is_hide=True)
             .exclude(is_exclude_from_rating=True)

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 import csv
 import io
 
@@ -32,7 +33,8 @@ def download_players_list_csv(request):
     writer = csv.writer(content)
     writer.writerow(["EMA_NUMBER", "LAST_NAME", "FIRST_NAME", "COUNTRY"])
     for player in players:
-        writer.writerow([player.ema_id, player.last_name_en.upper(), player.first_name_en.upper(), "RUS : Russia"])
+        writer.writerow([player.ema_id, player.last_name_en.upper(), player.first_name_en.upper(),
+                         "{} : {}".format(player.country.code, player.country.name_en)])
 
     response = HttpResponse(content.getvalue(), content_type="text/x-csv")
     response["Content-Disposition"] = "attachment; filename=ema_players.csv"
@@ -61,7 +63,7 @@ def add_new_player(request):
         form = AddPlayerForm(request.POST)
         if form.is_valid():
             player = form.save(commit=False)
-            player.country = Country.objects.get(code="RU")
+            player.country = Country.objects.get(code=django_settings.PORTAL_COUNTRY_CODE)
             player.ema_id = player.latest_ema_id + 1
             player.slug = slugify("{} {}".format(player.last_name_en, player.first_name_en))
             player.save()

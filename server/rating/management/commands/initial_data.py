@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 from datetime import datetime
 
 from django.core.management import BaseCommand, call_command
@@ -15,7 +16,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         year = timezone.now().year
 
-        country = Country.objects.create(name="Russia", code="RU")
+        country = Country.objects.create(name="Portugal", code=django_settings.PORTAL_COUNTRY_CODE)
         Rating.objects.create(name="RR", slug="rr", type=Rating.RR)
 
         first_player = Player.objects.create(first_name="Takaharu", last_name="Ooi", country=country)

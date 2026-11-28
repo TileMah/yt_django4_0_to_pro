@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from django.conf import settings as django_settings
 import ujson as json
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -264,7 +265,7 @@ class Tournament(BaseModel):
     def championship_tournament_results(self):
         results = TournamentResult.objects.filter(tournament=self).order_by("place")
         if self.tournament_type == Tournament.CHAMPIONSHIP:
-            results = results.filter(player__country__code="RU")
+            results = results.filter(player__country__code=django_settings.PORTAL_COUNTRY_CODE)
         else:
             results = results[:8]
         return results
