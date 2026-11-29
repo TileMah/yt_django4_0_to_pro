@@ -83,12 +83,14 @@ def parse_ema_number(cell):
             if value.isdigit():
                 # "00000000" means "no EMA number". Return "" (not "0") so we never look a
                 # player up by ema_id="0" — many players share it; "0" is written on create.
-                return value.lstrip("0")
+                # Real numbers keep their leading zeros: 8 digits, the first two are the
+                # country ("04600003" is France), as on mahjong-europe.org.
+                return "" if not value.strip("0") else value
             return value
 
     text = clean_text(cell.get_text())
     if text.isdigit():
-        return text.lstrip("0")
+        return "" if not text.strip("0") else text
     return text if text and text != "-" else ""
 
 

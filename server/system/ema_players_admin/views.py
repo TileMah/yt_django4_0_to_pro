@@ -64,7 +64,7 @@ def add_new_player(request):
         if form.is_valid():
             player = form.save(commit=False)
             player.country = Country.objects.get(code=django_settings.PORTAL_COUNTRY_CODE)
-            player.ema_id = player.latest_ema_id + 1
+            player.ema_id = str(player.latest_ema_id + 1).zfill(8)  # EMA numbers are 8 digits
             player.slug = slugify("{} {}".format(player.last_name_en, player.first_name_en))
             player.save()
 
@@ -77,6 +77,6 @@ def add_new_player(request):
 @user_passes_test(lambda u: u.is_ema_players_manager)
 def assign_ema_id(request, player_id):
     player = get_object_or_404(Player, id=player_id)
-    player.ema_id = player.latest_ema_id + 1
+    player.ema_id = str(player.latest_ema_id + 1).zfill(8)  # EMA numbers are 8 digits
     player.save()
     return redirect("list_of_ema_players")
