@@ -36,7 +36,7 @@ NEW_PANTHEON_TYPE = "new"
 
 
 def home(request):
-    rating = Rating.objects.get(type=Rating.EMA) # Раньше RR
+    rating = Rating.objects.get(type=Rating.EMA, game_type=Tournament.RIICHI) # Раньше RR
     today, rating_date = get_latest_rating_date(rating)
     if rating_date:
         rating_results = (

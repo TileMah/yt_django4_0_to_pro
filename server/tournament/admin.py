@@ -78,7 +78,7 @@ class TournamentAdmin(admin.ModelAdmin):
 
     prepopulated_fields = {"slug": ["name_en"]}
     list_display = ["id", "name", "country", "end_date", "is_upcoming", "export", "reconcile"]
-    list_filter = ["is_event", "tournament_type", "russian_cup", "country"]
+    list_filter = ["is_event", "tournament_type", "game_type", "russian_cup", "country"]
     search_fields = ["name_ru", "name_en"]
 
     ordering = ["-end_date"]

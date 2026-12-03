@@ -50,7 +50,7 @@ class Command(BaseCommand):
             TournamentResult.objects.create(place=place, player=player, tournament=tournament)
 
             calculator = RatingRRCalculation()
-            rating = Rating.objects.get(type=Rating.RR)
+            rating = Rating.objects.get(type=Rating.RR, game_type=Tournament.RIICHI)
             types = [Tournament.RR, Tournament.EMA, Tournament.FOREIGN_EMA]
             tournaments = (
                 Tournament.public.filter(tournament_type__in=types).filter(is_upcoming=False).order_by("end_date")

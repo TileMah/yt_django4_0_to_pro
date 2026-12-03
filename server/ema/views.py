@@ -6,10 +6,11 @@ from django.shortcuts import render
 
 from rating.models import Rating, RatingResult
 from rating.utils import get_latest_rating_date
+from tournament.models import Tournament
 
 
 def best_countries(request):
-    rating = Rating.objects.get(type=Rating.EMA)
+    rating = Rating.objects.get(type=Rating.EMA, game_type=Tournament.RIICHI)
     today, rating_date = get_latest_rating_date(rating)
     ema_ratings = RatingResult.objects.filter(rating=rating, date=rating_date).prefetch_related(
         "player", "rating", "player__country"
@@ -29,7 +30,7 @@ def ema_quotas(request):
     # European and World champions
     available_seats = total_seats - 2
 
-    ema_ratings = RatingResult.objects.filter(rating__type=Rating.EMA, date=datetime.date(2020, 1, 1)).prefetch_related(
+    ema_ratings = RatingResult.objects.filter(rating__type=Rating.EMA, rating__game_type=Tournament.RIICHI, date=datetime.date(2020, 1, 1)).prefetch_related(
         "player", "rating", "player__country"
     )
     countries_data = _get_countries_data(ema_ratings)

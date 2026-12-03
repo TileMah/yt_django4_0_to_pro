@@ -20,7 +20,7 @@ class ExternalRatingForm(forms.ModelForm):
 
 class RatingAdmin(admin.ModelAdmin):
     form = RatingForm
-    list_display = ["name", "type", "order"]
+    list_display = ["name", "type", "game_type", "order"]
 
 
 class RatingDateAdmin(admin.ModelAdmin):

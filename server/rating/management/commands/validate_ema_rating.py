@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand
 from django.template.defaultfilters import floatformat
 
 from rating.models import Rating, RatingResult
+from tournament.models import Tournament
 
 
 class Command(BaseCommand):
@@ -71,7 +72,7 @@ class Command(BaseCommand):
             }
 
         results = (
-            RatingResult.objects.filter(rating__type=Rating.EMA)
+            RatingResult.objects.filter(rating__type=Rating.EMA, rating__game_type=Tournament.RIICHI)
             .filter(date=our_rating_date)
             .prefetch_related("player", "player__country")
             .order_by("score")

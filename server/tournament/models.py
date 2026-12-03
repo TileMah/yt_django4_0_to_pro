@@ -98,6 +98,8 @@ class Tournament(BaseModel):
     city = models.ForeignKey(City, on_delete=models.PROTECT, null=True, blank=True)
 
     tournament_type = models.CharField(max_length=10, choices=TOURNAMENT_TYPES, default=RR, db_index=True)
+    # rules played: Riichi and MCR tournaments go to separate ratings
+    game_type = models.PositiveSmallIntegerField(choices=GAME_TYPES, default=RIICHI, db_index=True)
 
     is_upcoming = models.BooleanField(default=False)
     is_hidden = models.BooleanField(default=False)

@@ -34,7 +34,7 @@ def rating_list(request):
 
 
 def is_default_raing(slug):
-    return slug.upper() in [x[1] for x in Rating.TYPES]
+    return Rating.objects.filter(slug=slug).exists()
 
 
 def rating_details(request, slug, year=None, month=None, day=None, country_code=None, stat_type=None):

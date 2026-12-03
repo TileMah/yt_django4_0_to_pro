@@ -29,7 +29,9 @@ class RatingRRCalculation:
 
     IS_EMA = False
 
-    def __init__(self):
+    def __init__(self, game_type=Tournament.RIICHI):
+        # Riichi and MCR ratings are calculated separately, each from its own tournaments
+        self.game_type = game_type
         self.players = self.get_players()
 
     def get_players(self):
@@ -48,6 +50,7 @@ class RatingRRCalculation:
         base_query = (
             RatingDelta.objects.filter(rating=rating)
             .filter(tournament__tournament_type__in=self.TOURNAMENT_TYPES)
+            .filter(tournament__game_type=self.game_type)
             .filter(Q(tournament__end_date__gt=start_date) & Q(tournament__end_date__lte=rating_date))
             .filter(date=rating_date)
         )

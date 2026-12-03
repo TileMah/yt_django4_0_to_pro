@@ -17,6 +17,10 @@
 Пример:
     python manage.py import_ema_tournament \
         http://mahjong-europe.org/ranking/Tournament/TR_RCR_422.html --dry-run
+
+MCR-турниры лежат по адресам TR_<номер>.html (без RCR_). Правила берутся из строки
+"Rules" на странице: MCR-турнир получает game_type=MCR. Номера MCR и риичи пересекаются,
+поэтому турнир ищется по паре (ema_id, game_type).
 """
 
 import re
@@ -36,6 +40,8 @@ from tournament.models import Tournament, TournamentResult
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MahjongPortalImporter/1.0)"}
 EMA_NUMBER_RE = re.compile(r"/Players/([A-Za-z0-9]+)\.html")
+TOURNAMENT_NUMBER_RE = re.compile(r"/TR_(?:RCR_)?(\d+)\.html", re.IGNORECASE)
+YEAR_IN_NAME_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 COUNTRY_CODE_RE = re.compile(r"/Country/([A-Z]{3})_Information\.html")
 # EMA flag file -> code2 in this database: "GB" flag for UK, "TP" (Chinese Taipei) for Taiwan "TW"
 COUNTRY_ALIASES = {"GB": "UK", "UK": "GB", "TP": "TW"}
@@ -188,7 +194,7 @@ def parse_tournament_info(soup):
     if table is None:
         raise CommandError("Не нашёл блок с информацией о турнире (Number/Name/Place/Date).")
 
-    info = {"number": "", "name": "", "date_raw": "", "players": "", "city": "", "country_code": ""}
+    info = {"number": "", "name": "", "date_raw": "", "players": "", "city": "", "country_code": "", "rules": ""}
 
     for row in table.find_all("tr"):
         cells = row.find_all("td")
@@ -204,6 +210,8 @@ def parse_tournament_info(soup):
             info["date_raw"] = clean_text(cells[1].get_text())
         elif label == "players":
             info["players"] = clean_text(cells[1].get_text())
+        elif label == "rules":
+            info["rules"] = clean_text(cells[1].get_text())
         elif label == "place":
             place_cell = cells[1]
             info["country_code"] = parse_country_code(place_cell)
@@ -237,6 +245,9 @@ def is_substitute(first_name, last_name):
     "VOIDED" / "VOIDED2" / "VOIDED3" for annulled seats."""
     full = "{} {}".format(first_name, last_name).upper()
     if "SUBSTITU" in full or full.startswith("VOIDED"):
+        return True
+    # World MCR Championship 2024 lists non-EMA players anonymously as "WMC PLAYER"
+    if " ".join(full.replace("-", " ").split()) == "WMC PLAYER":
         return True
     return first_name.strip() in ("", "-") and last_name.strip() in ("", "-")
 
@@ -288,8 +299,19 @@ class Command(BaseCommand):
         soup = BeautifulSoup(response.text, "html.parser")
 
         tournament_info = parse_tournament_info(soup)
+        # some pages show "Number : -" (e.g. TR_1000008, World MCR Championship): take it from the URL
+        if not tournament_info["number"].isdigit():
+            url_number = TOURNAMENT_NUMBER_RE.search(url)
+            tournament_info["number"] = url_number.group(1) if url_number else ""
+        rules = tournament_info["rules"].upper()
+        # "Chinese" (Chinese Official Rules) is the older name of MCR on EMA pages
+        game_type = Tournament.MCR if ("MCR" in rules or "CHINESE" in rules) else Tournament.RIICHI
         data_rows = find_result_rows(soup)
-        self.stdout.write("Турнир: {} (ema_id={})".format(tournament_info["name"], tournament_info["number"]))
+        self.stdout.write(
+            "Турнир: {} (ema_id={}, правила={})".format(
+                tournament_info["name"], tournament_info["number"], tournament_info["rules"] or "—"
+            )
+        )
         self.stdout.write("Найдено строк результатов: {}".format(len(data_rows)))
 
         # the page gives either a 2-letter flag code (Country.code2) or a 3-letter
@@ -312,8 +334,15 @@ class Command(BaseCommand):
                 tournament = Tournament.objects.get(id=explicit_tournament_id)
             except Tournament.DoesNotExist:
                 raise CommandError("Tournament with id={} does not exist".format(explicit_tournament_id))
+            if tournament.game_type != game_type:
+                raise CommandError(
+                    "Турнир id={} — {}, а страница — {}: правила не совпадают.".format(
+                        tournament.id, tournament.get_game_type_display(), dict(Tournament.GAME_TYPES)[game_type]
+                    )
+                )
         elif tournament_info["number"]:
-            tournament = Tournament.objects.filter(ema_id=tournament_info["number"]).first()
+            # MCR and Riichi EMA numbers overlap (MCR 420 is not Riichi 420)
+            tournament = Tournament.objects.filter(ema_id=tournament_info["number"], game_type=game_type).first()
 
         if tournament is None:
             country = country_lookup.get(tournament_info["country_code"].upper())
@@ -327,6 +356,13 @@ class Command(BaseCommand):
 
             city = City.objects.filter(name__iexact=tournament_info["city"]).first() if tournament_info["city"] else None
             start_date, end_date = parse_date_range(tournament_info["date_raw"])
+            if end_date is None:
+                # "2-3 February" / "31.May-2.Jun": no year in the date, but the name has it ("... 2019")
+                name_year = YEAR_IN_NAME_RE.search(tournament_info["name"])
+                if name_year:
+                    start_date, end_date = parse_date_range(
+                        "{} {}".format(tournament_info["date_raw"], name_year.group(0))
+                    )
             number_of_players = parse_number(tournament_info["players"]) or 0
 
             if dry_run:
@@ -343,6 +379,7 @@ class Command(BaseCommand):
                     start_date=start_date,
                     end_date=end_date,
                     number_of_players=number_of_players,
+                    game_type=game_type,
                 )
             else:
                 if end_date is None:
@@ -361,6 +398,7 @@ class Command(BaseCommand):
                         end_date=end_date,
                         number_of_players=number_of_players,
                         tournament_type=Tournament.EMA,
+                        game_type=game_type,
                     )
                     self.stdout.write(self.style.SUCCESS("Создан турнир: {} (id={})".format(tournament, tournament.id)))
                 except IntegrityError as exc:
@@ -383,7 +421,10 @@ class Command(BaseCommand):
         substitutes_seen = 0
 
         with transaction.atomic():
-            for cells in data_rows:
+            placed_player_ids = set()
+            queue = [(cells, False) for cells in data_rows]
+            while queue:
+                cells, forced_substitute = queue.pop(0)
                 place = parse_number(cells[0].get_text())
                 if place is None:
                     continue
@@ -409,7 +450,7 @@ class Command(BaseCommand):
                 # substitute seats ("PLAYER SUBSTITUT", "PLAYER 2 SUBSTITUT", "- -", ...) all go to
                 # the shared stubs "PLAYER 1..N SUBSTITUTED": the k-th substitute row on the page
                 # (rows are in place order) -> PLAYER k, so re-imports stay stable
-                if is_substitute(first_name, last_name):
+                if forced_substitute or is_substitute(first_name, last_name):
                     substitutes_seen += 1
                     stub_first = "PLAYER {}".format(substitutes_seen)
                     player = Player.objects.filter(first_name=stub_first, last_name=SUBSTITUTE_LAST_NAME).first()
@@ -500,6 +541,16 @@ class Command(BaseCommand):
 
                         players_created.append("{} {} (id={})".format(first_name, last_name, player.id))
                         player_lookup[name_key(first_name, last_name)] = player
+
+                if player is not None and player.id in placed_player_ids:
+                    errors.append(
+                        "place={} '{} {}' — этот игрок уже стоит на другом месте в турнире, "
+                        "строка записана как замена".format(place, first_name, last_name)
+                    )
+                    queue.insert(0, (cells, True))
+                    continue
+                if player is not None:
+                    placed_player_ids.add(player.id)
 
                 if dry_run:
                     self.stdout.write(

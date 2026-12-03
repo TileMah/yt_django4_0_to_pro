@@ -40,6 +40,8 @@ class Command(BaseCommand):
             "crr": {"calculator": RatingCRRCalculation, "rating_type": Rating.CRR},
             "online": {"calculator": RatingOnlineCalculation, "rating_type": Rating.ONLINE},
             "ema": {"calculator": RatingEMACalculation, "rating_type": Rating.EMA},
+            "mcr_rr": {"calculator": RatingRRCalculation, "rating_type": Rating.RR, "game_type": Tournament.MCR},
+            "mcr_ema": {"calculator": RatingEMACalculation, "rating_type": Rating.EMA, "game_type": Tournament.MCR},
         }
 
         rating_data = rating_options.get(rating_type)
@@ -49,11 +51,13 @@ class Command(BaseCommand):
 
         print('Calculating "{}" rating...'.format(rating_type.upper()))
 
-        calculator = rating_data["calculator"]()
+        game_type = rating_data.get("game_type", Tournament.RIICHI)
+        calculator = rating_data["calculator"](game_type=game_type)
         rating_date = calculator.get_date(today)
-        rating = Rating.objects.get(type=rating_data["rating_type"])
+        rating = Rating.objects.get(type=rating_data["rating_type"], game_type=game_type)
         tournaments = (
             Tournament.public.filter(tournament_type__in=calculator.TOURNAMENT_TYPES)
+            .filter(game_type=game_type)
             .filter(is_upcoming=False)
             .order_by("end_date")
         )

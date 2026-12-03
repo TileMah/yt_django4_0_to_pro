@@ -82,6 +82,8 @@ class Rating(BaseModel):
     order = models.PositiveIntegerField(default=0)
 
     type = models.PositiveSmallIntegerField(choices=TYPES)
+    # only tournaments with the same game type are counted in this rating
+    game_type = models.PositiveSmallIntegerField(choices=Tournament.GAME_TYPES, default=Tournament.RIICHI)
 
     class Meta:
         ordering = ["id"]
