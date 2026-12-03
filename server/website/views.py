@@ -29,6 +29,7 @@ from rating.models import Rating, RatingResult
 from rating.utils import get_latest_rating_date
 from settings.models import City
 from tournament.models import Tournament, TournamentResult
+from mahjong_portal.sections import get_game_type
 
 logger = logging.getLogger()
 OLD_PANTHEON_TYPE = "old"
@@ -36,7 +37,12 @@ NEW_PANTHEON_TYPE = "new"
 
 
 def home(request):
-    rating = Rating.objects.get(type=Rating.EMA, game_type=Tournament.RIICHI) # Раньше RR
+    # /<lang>/ without a section: choose Riichi or MCR
+    if getattr(request, "game_section", None) is None:
+        return render(request, "website/section_chooser.html", {"page": "home", "is_section_chooser": True})
+
+    game_type = get_game_type(request)
+    rating = Rating.objects.get(type=Rating.EMA, game_type=game_type) # Раньше RR
     today, rating_date = get_latest_rating_date(rating)
     if rating_date:
         rating_results = (
@@ -50,7 +56,7 @@ def home(request):
         rating_results = RatingResult.objects.none()
 
     upcoming_tournaments = (
-        Tournament.public.filter(is_upcoming=True)
+        Tournament.public.filter(is_upcoming=True, game_type=game_type)
         .filter(is_event=False)
         .exclude(tournament_type=Tournament.FOREIGN_EMA)
         .prefetch_related("city")
@@ -58,7 +64,10 @@ def home(request):
     )
 
     events = (
-        Tournament.public.filter(is_upcoming=True).filter(is_event=True).prefetch_related("city").order_by("start_date")
+        Tournament.public.filter(is_upcoming=True, game_type=game_type)
+        .filter(is_event=True)
+        .prefetch_related("city")
+        .order_by("start_date")
     )
 
     return render(
@@ -116,9 +125,11 @@ def _get_pretty_name_db_backend(vendor):
 
 
 def championships(request):
-    championships = Tournament.objects.filter(
-        Q(tournament_type=Tournament.CHAMPIONSHIP) | Q(russian_cup=True)
-    ).order_by("-end_date")
+    championships = (
+        Tournament.objects.filter(Q(tournament_type=Tournament.CHAMPIONSHIP) | Q(russian_cup=True))
+        .filter(game_type=get_game_type(request))
+        .order_by("-end_date")
+    )
 
     return render(request, "website/championships.html", {"championships": championships})
 
@@ -147,7 +158,11 @@ def city_page(request, slug):
     city = get_object_or_404(City, slug=slug)
 
     clubs = Club.objects.filter(city=city).prefetch_related("city")
-    tournaments = Tournament.public.filter(city=city, is_event=False).order_by("-end_date").prefetch_related("city")
+    tournaments = (
+        Tournament.public.filter(city=city, is_event=False, game_type=get_game_type(request))
+        .order_by("-end_date")
+        .prefetch_related("city")
+    )
 
     players = Player.objects.filter(city=city).prefetch_related("city")
     for player in players:

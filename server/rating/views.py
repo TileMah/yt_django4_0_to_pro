@@ -21,12 +21,16 @@ from rating.models import (
 )
 from rating.utils import get_latest_rating_date, parse_rating_date
 from settings.models import Country
+from mahjong_portal.sections import MCR_SECTION, get_game_type
 from tournament.models import Tournament
 
 
 def rating_list(request):
-    ratings = Rating.objects.all().order_by("order")
+    ratings = Rating.objects.filter(game_type=get_game_type(request)).order_by("order")
     external_ratings = ExternalRating.objects.filter(is_hidden=False).all().order_by("order")
+    # external ratings are tenhou.net / online Riichi ones
+    if getattr(request, "game_section", None) == MCR_SECTION:
+        external_ratings = external_ratings.none()
 
     return render(
         request, "rating/list.html", {"ratings": ratings, "external_ratings": external_ratings, "page": "rating"}
@@ -43,7 +47,7 @@ def rating_details(request, slug, year=None, month=None, day=None, country_code=
         if stat_type is not None:
             raise Http404
         return get_rating_details(request, slug, year=year, month=month, day=day, country_code=country_code)
-    else:
+    elif getattr(request, "game_section", None) != MCR_SECTION:
         rating = ExternalRating.objects.filter(slug=slug).first()
         if rating:
             return get_external_rating_details(
@@ -53,7 +57,7 @@ def rating_details(request, slug, year=None, month=None, day=None, country_code=
 
 
 def get_rating_details(request, slug, year=None, month=None, day=None, country_code=None):
-    rating = get_object_or_404(Rating, slug=slug)
+    rating = get_object_or_404(Rating, slug=slug, game_type=get_game_type(request))
 
     today, rating_date, is_last = parse_rating_date(year, month, day)
     if not rating_date:
@@ -159,7 +163,7 @@ def get_rating_details(request, slug, year=None, month=None, day=None, country_c
 
 
 def get_rating_details(request, slug, year=None, month=None, day=None, country_code=None):
-    rating = get_object_or_404(Rating, slug=slug)
+    rating = get_object_or_404(Rating, slug=slug, game_type=get_game_type(request))
 
     today, rating_date, is_last = parse_rating_date(year, month, day)
     if not rating_date:
@@ -244,7 +248,7 @@ def get_rating_details(request, slug, year=None, month=None, day=None, country_c
 def rating_dates(request, slug):
     is_default_rating = is_default_raing(slug)
     if is_default_rating:
-        rating = get_object_or_404(Rating, slug=slug)
+        rating = get_object_or_404(Rating, slug=slug, game_type=get_game_type(request))
         rating_dates = RatingDate.objects.filter(rating=rating).order_by("-date")
     else:
         rating = get_object_or_404(ExternalRating, slug=slug)
@@ -280,7 +284,7 @@ def rating_tournaments(request, slug):
         rating = get_object_or_404(ExternalRating, slug=slug)
         return get_external_rating_tournaments(request, rating)
 
-    rating = get_object_or_404(Rating, slug=slug)
+    rating = get_object_or_404(Rating, slug=slug, game_type=get_game_type(request))
     today, rating_date = get_latest_rating_date(rating)
     tournament_ids = (
         RatingDelta.objects.filter(date=rating_date)

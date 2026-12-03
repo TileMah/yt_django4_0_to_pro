@@ -232,6 +232,12 @@ class Tournament(BaseModel):
         if tournament_type == self.FOREIGN_EMA:
             tournament_type = self.EMA
 
+        if self.game_type == self.MCR:
+            # MCR has only its own RR and EMA ratings: "mcr-rr", "mcr-ema"
+            if tournament_type not in (self.RR, self.EMA):
+                return ""
+            return reverse("rating", kwargs={"slug": "mcr-" + tournament_type})
+
         return reverse("rating", kwargs={"slug": tournament_type})
 
     def is_ema(self):

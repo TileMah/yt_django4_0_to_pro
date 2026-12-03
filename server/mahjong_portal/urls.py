@@ -78,6 +78,36 @@ urlpatterns = [
     url("i18n/", include("django.conf.urls.i18n")),
 ]
 
+# admin, API and other pages that are the same for both sections
+base_urlpatterns = list(urlpatterns)
+
+
+def section_public_patterns():
+    """Public pages of one section (/<lang>/riichi/... or /<lang>/mcr/...), see mahjong_portal/sections.py.
+    Inside a section, tournament and rating URLs have no extra "riichi/" segment."""
+    from club.urls import make_urlpatterns as club_urlpatterns
+    from rating.urls import make_urlpatterns as rating_urlpatterns
+    from tournament.urls import make_urlpatterns as tournament_urlpatterns
+
+    return [
+        url(r"", include("website.urls")),
+        url(r"^rating/", include(rating_urlpatterns(""))),
+        url(r"^tournaments/", include(tournament_urlpatterns(""))),
+        url(r"^clubs/", include(club_urlpatterns(""))),
+        url(r"^players/", include("player.urls")),
+        url(r"^tenhou/", include("player.tenhou.urls")),
+        url(r"^ms/", include("player.mahjong_soul.urls")),
+        url(r"^system/", include("system.urls")),
+        url(r"^ema/", include("ema.urls")),
+        url(r"^account/", include("account.urls")),
+        url(r"^wiki/", include("wiki.urls")),
+        url(r"^league/", include("league.urls")),
+        url(r"^titles/", include("title.urls")),
+    ]
+
+
+# pages without a section: old links (/en/tournaments/riichi/...) keep working as Riichi,
+# and /<lang>/ is the section chooser
 urlpatterns += i18n_patterns(
     url(r"", include("website.urls")),
     url(r"^rating/", include("rating.urls")),

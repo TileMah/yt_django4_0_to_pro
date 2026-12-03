@@ -6,6 +6,7 @@ from django.db.models import Avg, Case, Count, F, FloatField, When
 from django.shortcuts import get_object_or_404, redirect, render
 
 from club.club_games.models import ClubRating
+from mahjong_portal.sections import MCR_SECTION, get_game_type
 from mahjong_portal.templatetags.tenhou_helper import ALL_AGGREGATED_STAT_KEY, CURRENT_MONTH_AGGREGATED_STAT_KEY
 from player.mahjong_soul.models import MSAccount
 from player.models import Player
@@ -30,7 +31,11 @@ def player_details(request, player_id, year=None, month=None, day=None):
 
     _, entered_date, _ = parse_rating_date(year, month, day)
 
-    ratings = Rating.objects.all().order_by("order")
+    # the player page shows only the current site section: Riichi or MCR
+    game_type = get_game_type(request)
+    is_mcr = getattr(request, "game_section", None) == MCR_SECTION
+
+    ratings = Rating.objects.filter(game_type=game_type).order_by("order")
     rating_results = []
     for rating in ratings:
         if not entered_date:
@@ -43,6 +48,9 @@ def player_details(request, player_id, year=None, month=None, day=None):
             rating_results.append(result)
 
     external_ratings = ExternalRating.objects.filter(is_hidden=False).all().order_by("order")
+    if is_mcr:
+        # tenhou.net / online ratings are Riichi
+        external_ratings = external_ratings.none()
     external_rating_results = []
     _, external_entered_date, _ = parse_rating_date(year, month, day)
     for external_rating in external_ratings:
@@ -58,7 +66,9 @@ def player_details(request, player_id, year=None, month=None, day=None):
             external_rating_results.append(external_result)
 
     tournament_results = (
-        TournamentResult.objects.filter(player=player).prefetch_related("tournament").order_by("-tournament__end_date")
+        TournamentResult.objects.filter(player=player, tournament__game_type=game_type)
+        .prefetch_related("tournament")
+        .order_by("-tournament__end_date")
     )[:10]
 
     tenhou_data = TenhouNickname.all_objects.filter(player=player, is_main=True)
@@ -66,6 +76,11 @@ def player_details(request, player_id, year=None, month=None, day=None):
     club_ratings = (
         ClubRating.objects.filter(player=player).prefetch_related("club", "club__city").order_by("-games_count")
     )
+    if is_mcr:
+        # tenhou.net, Mahjong Soul and club games (Pantheon) are Riichi
+        tenhou_data = tenhou_data.none()
+        ms_data = None
+        club_ratings = club_ratings.none()
 
     return render(
         request,
@@ -88,7 +103,9 @@ def player_tournaments(request, player_id):
     player = get_object_or_404(Player, id=player_id)
 
     tournament_results = (
-        TournamentResult.objects.filter(player=player).prefetch_related("tournament").order_by("-tournament__end_date")
+        TournamentResult.objects.filter(player=player, tournament__game_type=get_game_type(request))
+        .prefetch_related("tournament")
+        .order_by("-tournament__end_date")
     )
 
     return render(request, "player/tournaments.html", {"player": player, "tournament_results": tournament_results})
@@ -96,7 +113,7 @@ def player_tournaments(request, player_id):
 
 def player_rating_details(request, player_id, rating_slug, year=None, month=None, day=None):
     player = get_object_or_404(Player, id=player_id)
-    rating = get_object_or_404(Rating, slug=rating_slug)
+    rating = get_object_or_404(Rating, slug=rating_slug, game_type=get_game_type(request))
 
     today, rating_date, is_last = parse_rating_date(year, month, day)
     if not rating_date:
@@ -144,7 +161,7 @@ def player_rating_details(request, player_id, rating_slug, year=None, month=None
 
 def player_rating_changes(request, player_id, rating_slug, year=None, month=None, day=None):
     player = get_object_or_404(Player, id=player_id)
-    rating = get_object_or_404(Rating, slug=rating_slug)
+    rating = get_object_or_404(Rating, slug=rating_slug, game_type=get_game_type(request))
 
     today, rating_date, is_last = parse_rating_date(year, month, day)
     if not rating_date:

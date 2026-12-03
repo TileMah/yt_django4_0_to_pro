@@ -28,6 +28,7 @@ from tournament.models import (
     TournamentResult,
     TournamentRoundResult,
 )
+from mahjong_portal.sections import get_game_type
 from utils.general import split_name
 
 
@@ -42,7 +43,7 @@ def tournament_list(request, tournament_type=None, year=None):
     for x in range(10):
         years.append(current_year - x)
 
-    tournaments = Tournament.objects.filter(end_date__year=selected_year)
+    tournaments = Tournament.objects.filter(end_date__year=selected_year, game_type=get_game_type(request))
 
     if tournament_type == "ema":
         tournament_types = [Tournament.EMA, Tournament.FOREIGN_EMA, Tournament.CHAMPIONSHIP]
@@ -54,7 +55,7 @@ def tournament_list(request, tournament_type=None, year=None):
     tournaments = tournaments.order_by("-end_date").prefetch_related("city").prefetch_related("country")
 
     upcoming_tournaments = (
-        Tournament.public.filter(is_upcoming=True)
+        Tournament.public.filter(is_upcoming=True, game_type=get_game_type(request))
         .filter(is_event=False)
         .exclude(tournament_type=Tournament.FOREIGN_EMA)
         .prefetch_related("city")
@@ -77,7 +78,7 @@ def tournament_list(request, tournament_type=None, year=None):
 
 
 def tournament_details(request, slug):
-    tournament = get_object_or_404(Tournament, slug=slug)
+    tournament = get_object_or_404(Tournament, slug=slug, game_type=get_game_type(request))
     if tournament.is_upcoming:
         return redirect(tournament_announcement, slug=slug)
 
@@ -195,7 +196,7 @@ def tournament_details(request, slug):
 
 
 def tournament_announcement(request, slug):
-    tournament = get_object_or_404(Tournament, slug=slug)
+    tournament = get_object_or_404(Tournament, slug=slug, game_type=get_game_type(request))
 
     initial = {"tournament": tournament}
     if tournament.city and tournament.fill_city_in_registration:

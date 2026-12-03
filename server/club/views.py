@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from mahjong_portal.sections import get_game_type
 from django.db.models import F
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import get_language
@@ -21,7 +22,7 @@ def club_list(request):
 def club_details(request, slug):
     club = get_object_or_404(Club, slug=slug)
     tournaments = (
-        club.tournament_set.filter(is_hidden=False)
+        club.tournament_set.filter(is_hidden=False, game_type=get_game_type(request))
         .filter(is_event=False)
         .order_by("-end_date")
         .prefetch_related("city")
@@ -70,7 +71,7 @@ def club_details(request, slug):
 def club_tournaments(request, slug):
     club = get_object_or_404(Club, slug=slug)
     tournaments = (
-        club.tournament_set.filter(is_hidden=False)
+        club.tournament_set.filter(is_hidden=False, game_type=get_game_type(request))
         .filter(is_event=False)
         .order_by("-end_date")
         .prefetch_related("city")

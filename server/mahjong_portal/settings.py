@@ -104,6 +104,8 @@ IMPORT_EXPORT_USE_TRANSACTIONS = True
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Riichi / MCR section from the URL; before LocaleMiddleware, which reads request.urlconf
+    "mahjong_portal.middleware.GameSectionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
