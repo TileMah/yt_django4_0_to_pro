@@ -89,20 +89,21 @@ class InnerRatingTestCase(TestCase, RatingTestMixin):
     def test_calculate_player_base_rank(self):
         calculator = RatingCRRCalculation()
         tournament = self.create_tournament(players=80, sessions=4)
+        # one result per player in a tournament (unique tournament + player)
 
-        result = self.create_tournament_result(tournament, place=1)
+        result = self.create_tournament_result(tournament, place=1, player=self.create_player())
         self.assertEqual(calculator.calculate_base_rank(result, tournament), 1000)
 
-        result = self.create_tournament_result(tournament, place=20)
+        result = self.create_tournament_result(tournament, place=20, player=self.create_player())
         self.assertEqual(round(calculator.calculate_base_rank(result, tournament), 2), 759.49)
 
-        result = self.create_tournament_result(tournament, place=40)
+        result = self.create_tournament_result(tournament, place=40, player=self.create_player())
         self.assertEqual(round(calculator.calculate_base_rank(result, tournament), 2), 506.33)
 
-        result = self.create_tournament_result(tournament, place=60)
+        result = self.create_tournament_result(tournament, place=60, player=self.create_player())
         self.assertEqual(round(calculator.calculate_base_rank(result, tournament), 2), 253.16)
 
-        result = self.create_tournament_result(tournament, place=80)
+        result = self.create_tournament_result(tournament, place=80, player=self.create_player())
         self.assertEqual(calculator.calculate_base_rank(result, tournament), 0)
 
     def test_calculate_players_deltas(self):

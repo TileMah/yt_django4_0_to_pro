@@ -15,7 +15,9 @@ class RatingTestMixin(object):
     player = None
 
     def set_up_initial_objects(self):
-        self.country = Country.objects.create(code=django_settings.PORTAL_COUNTRY_CODE, name="Portugal")
+        self.country = Country.objects.create(
+            code=django_settings.PORTAL_COUNTRY_CODE, code2="PT", iso=620, name="Portugal"
+        )
         self.player = self.create_player()
 
     def create_tournament(self, players=1, sessions=1, start_date=None, end_date=None, tournament_type=Tournament.EMA):
@@ -34,12 +36,16 @@ class RatingTestMixin(object):
 
     def create_player(self, country_code=None):
         if country_code:
-            country, _ = Country.objects.get_or_create(code=country_code, name=country_code)
+            # code2 and iso are required; code2 is unique, so reuse the test code
+            country, _ = Country.objects.get_or_create(
+                code=country_code, defaults={"name": country_code, "code2": country_code, "iso": 0}
+            )
         else:
             country = self.country
 
+        # Player.slug is computed from the name, and (first_name, last_name) is unique
         return Player.objects.create(
-            first_name="test", last_name="test", slug=make_random_letters_and_digit_string(), country=country
+            first_name="test", last_name=make_random_letters_and_digit_string(), country=country
         )
 
     def create_tournament_result(self, tournament, place, player=None):
